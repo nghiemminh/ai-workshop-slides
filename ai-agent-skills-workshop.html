@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent & Skills Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg-primary:#0A0E1A;--bg-surface:#111827;--bg-card:#1F2937;
+--accent-blue:#3B82F6;--accent-cyan:#06B6D4;--accent-green:#10B981;
+--accent-red:#EF4444;--accent-orange:#F97316;--accent-purple:#8B5CF6;--accent-gold:#F59E0B;
+--text-primary:#F9FAFB;--text-secondary:#9CA3AF;--text-muted:#4B5563;--border:#374151;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg-primary);color:var(--text-primary);font-family:'IBM Plex Sans',sans-serif}
+#progress-bar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));transition:width .4s ease;z-index:100}
+#slide-counter{position:fixed;bottom:20px;right:24px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted);z-index:100;letter-spacing:.1em}
+#nav-prev,#nav-next{position:fixed;bottom:16px;z-index:100;background:transparent;border:1px solid var(--border);color:var(--text-secondary);font-size:18px;width:40px;height:40px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+#nav-prev{left:50%;transform:translateX(calc(-50% - 28px))}
+#nav-next{left:50%;transform:translateX(calc(-50% + 28px))}
+#nav-prev:hover,#nav-next:hover{border-color:var(--accent-blue);color:var(--accent-blue);background:rgba(59,130,246,.1)}
+.slides-container{width:100vw;height:100vh;position:relative}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:48px 64px;opacity:0;pointer-events:none;transform:translateY(20px);transition:opacity .5s ease,transform .5s ease}
+.slide.active{opacity:1;pointer-events:all;transform:translateY(0)}
+.s1-bg{position:absolute;inset:0;overflow:hidden}
+.grid-dots{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(59,130,246,.15) 1px,transparent 1px);background-size:32px 32px}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:float 6s ease-in-out infinite}
+.orb1{width:400px;height:400px;background:radial-gradient(circle,rgba(59,130,246,.2),transparent);top:-100px;right:-100px}
+.orb2{width:300px;height:300px;background:radial-gradient(circle,rgba(6,182,212,.15),transparent);bottom:-50px;left:100px;animation-delay:-3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+.s1-content{position:relative;text-align:center;z-index:1}
+.s1-tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-cyan);letter-spacing:.2em;text-transform:uppercase;margin-bottom:24px}
+.s1-title{font-family:'JetBrains Mono',monospace;font-size:clamp(36px,5vw,64px);font-weight:700;line-height:1.1;margin-bottom:16px;background:linear-gradient(135deg,#fff 0%,var(--accent-blue) 60%,var(--accent-cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.s1-sub{font-size:20px;color:var(--text-secondary);margin-bottom:40px;font-weight:300}
+.badges{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.badge{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:20px;padding:8px 16px;font-size:13px;color:var(--accent-cyan);font-family:'JetBrains Mono',monospace}
+.s1-footer{font-size:13px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:.1em}
+.slide-title{font-family:'JetBrains Mono',monospace;font-size:clamp(20px,3vw,34px);font-weight:700;color:var(--text-primary);margin-bottom:6px}
+.slide-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:28px;font-family:'JetBrains Mono',monospace;letter-spacing:.05em}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;width:100%;align-items:start}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card-green{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.05)}
+.card-red{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.05)}
+.card-blue{border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.05)}
+.card-cyan{border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.05)}
+.card-orange{border-color:rgba(249,115,22,.3);background:rgba(249,115,22,.05)}
+.code-block{background:#0D1117;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;overflow:auto}
+.code-block .kw{color:#FF79C6}.code-block .fn{color:#50FA7B}.code-block .str{color:#F1FA8C}.code-block .cm{color:#6272A4}.code-block .hl{background:rgba(59,130,246,.2);display:block;margin:0 -14px;padding:0 14px}.code-block .ann{color:var(--accent-cyan);font-style:italic}
+.pill{display:inline-block;border-radius:4px;padding:2px 8px;font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:600;letter-spacing:.05em}
+.pill-blue{background:rgba(59,130,246,.2);color:var(--accent-blue)}
+.pill-green{background:rgba(16,185,129,.2);color:var(--accent-green)}
+.pill-red{background:rgba(239,68,68,.2);color:var(--accent-red)}
+.pill-cyan{background:rgba(6,182,212,.2);color:var(--accent-cyan)}
+.pill-gray{background:rgba(100,116,139,.2);color:var(--text-secondary)}
+.pill-orange{background:rgba(249,115,22,.2);color:var(--accent-orange)}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{text-align:left;padding:10px 12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--border);font-weight:500}
+.data-table td{padding:9px 12px;border-bottom:1px solid rgba(55,65,81,.5);color:var(--text-secondary);vertical-align:top;font-size:12px}
+.data-table td:first-child{font-family:'JetBrains Mono',monospace;color:var(--accent-cyan);font-size:11px}
+.data-table tr:last-child td{border-bottom:none}
+.divider{width:1px;background:var(--border);align-self:stretch}
+.footer-note{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:11px 16px;font-size:12px;color:var(--text-secondary);margin-top:20px;width:100%;text-align:center}
+.footer-warn{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:11px 16px;font-size:12px;color:#FCA5A5;margin-top:20px;width:100%;text-align:center}
+.quiz-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:700px;width:100%}
+.quiz-q{font-size:17px;font-weight:600;margin-bottom:20px;line-height:1.5}
+.quiz-opts{display:flex;flex-direction:column;gap:9px}
+.quiz-opt{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:11px 15px;font-size:13px;cursor:pointer;transition:all .2s;text-align:left;color:var(--text-secondary);font-family:'IBM Plex Sans',sans-serif}
+.quiz-opt:hover:not(.correct):not(.wrong){border-color:var(--accent-blue);color:var(--text-primary)}
+.quiz-opt.correct{border-color:var(--accent-green);background:rgba(16,185,129,.1);color:var(--accent-green)}
+.quiz-opt.wrong{border-color:var(--accent-red);background:rgba(239,68,68,.1);color:var(--accent-red)}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.quiz-btn{background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary);padding:8px 18px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;transition:all .2s}
+.quiz-btn:hover:not(:disabled){border-color:var(--accent-blue);color:var(--accent-blue)}
+.quiz-btn:disabled{opacity:.3;cursor:not-allowed}
+.quiz-counter-top{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:14px}
+.wf-box{opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease}
+.slide.active .wf-box{opacity:1;transform:translateY(0)}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:13px;color:var(--text-secondary);border-bottom:1px solid rgba(55,65,81,.3)}
+.check-item:last-child{border-bottom:none}
+.check-box{width:14px;height:14px;border:1px solid var(--border);border-radius:3px;flex-shrink:0;margin-top:2px}
+.takeaway{display:flex;gap:14px;align-items:flex-start;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px}
+.takeaway-num{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;color:var(--accent-blue);line-height:1;min-width:36px}
+.takeaway-title{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:5px}
+.takeaway-body{font-size:12px;color:var(--text-secondary);line-height:1.6}
+.hands-on{background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(6,182,212,.08));border:1px solid rgba(16,185,129,.3);border-radius:16px;padding:24px}
+.hands-on-title{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--accent-green);margin-bottom:4px}
+.hands-on-sub{font-size:12px;color:var(--text-muted);margin-bottom:16px;font-family:'JetBrains Mono',monospace}
+.quote-box{background:var(--bg-surface);border-left:3px solid var(--accent-blue);border-radius:0 8px 8px 0;padding:11px 16px;font-size:13px;color:var(--text-secondary);font-style:italic}
+.tip-box{background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.25);border-radius:8px;padding:11px 14px;font-size:13px;color:var(--accent-cyan)}
+.cmp{display:flex;flex-direction:column;gap:7px}
+.cmp-bad,.cmp-good{border-radius:8px;padding:9px 13px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6}
+.cmp-bad{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#FCA5A5}
+.cmp-good{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);color:#6EE7B7}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+<div id="slide-counter"></div>
+<button id="nav-prev">&#8592;</button>
+<button id="nav-next">&#8594;</button>
+<div class="slides-container">
+
+<!-- SLIDE 1 -->
+<div class="slide" id="slide-1">
+  <div class="s1-bg"><div class="grid-dots"></div><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="s1-content">
+    <div class="s1-tag">Anthropic &nbsp;·&nbsp; PO Team Workshop</div>
+    <h1 class="s1-title">AI Agent &<br>Skills Workshop</h1>
+    <p class="s1-sub">Từ LLM đến Agent thông minh</p>
+    <div class="badges">
+      <span class="badge">Hiểu tại sao Agent &gt; LLM</span>
+      <span class="badge">Thiết kế Skill đúng chuẩn</span>
+      <span class="badge">Tránh 3 lỗi phổ biến nhất</span>
+    </div>
+    <div class="s1-footer">PO Team &nbsp;·&nbsp; 60 phút</div>
+  </div>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide" id="slide-2">
+  <div class="slide-title">Token &amp; Context Window</div>
+  <div class="slide-subtitle">// Nền tảng bạn cần biết</div>
+  <div class="split">
+    <div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;line-height:1.7">Token là <strong style="color:var(--text-primary)">đơn vị nhỏ nhất</strong> mà LLM xử lý. Không phải từ, không phải ký tự — là mảnh nhỏ hơn.</p>
+      <div class="card card-cyan" style="margin-bottom:12px;text-align:center">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--accent-cyan)">1 token ≈ ¾ từ</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">tiếng Anh</div>
+      </div>
+      <div class="card" style="margin-bottom:12px"><div style="font-size:13px;color:var(--text-secondary)">🇻🇳 Tiếng Việt tốn <strong style="color:var(--accent-orange)">nhiều token hơn</strong> do cấu trúc âm tiết</div></div>
+      <div class="card card-blue"><div style="font-size:12px;color:var(--text-muted);margin-bottom:5px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em">TOKEN ECONOMY</div><div style="font-size:13px;color:var(--text-secondary)">Chi phí &amp; tốc độ phụ thuộc vào tổng token của mỗi request.</div></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 330" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:300px">
+        <rect x="8" y="8" width="284" height="272" rx="8" fill="none" stroke="url(#g1)" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <defs><linearGradient id="g1" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#3B82F6"/><stop offset="100%" style="stop-color:#06B6D4"/></linearGradient></defs>
+        <text x="150" y="28" text-anchor="middle" fill="#4B5563" font-family="JetBrains Mono" font-size="9" letter-spacing="1">CONTEXT WINDOW ~200k tokens</text>
+        <rect x="22" y="38" width="256" height="36" rx="4" fill="rgba(59,130,246,0.14)" stroke="rgba(59,130,246,0.4)" stroke-width="1"/>
+        <text x="36" y="53" fill="#93C5FD" font-family="JetBrains Mono" font-size="11" font-weight="600">System Prompt</text>
+        <text x="36" y="67" fill="#4B5563" font-family="JetBrains Mono" font-size="9">Role · Rules · Persona</text>
+        <rect x="22" y="82" width="256" height="36" rx="4" fill="rgba(139,92,246,0.14)" stroke="rgba(139,92,246,0.4)" stroke-width="1"/>
+        <text x="36" y="97" fill="#C4B5FD" font-family="JetBrains Mono" font-size="11" font-weight="600">Conversation History</text>
+        <text x="36" y="111" fill="#4B5563" font-family="JetBrains Mono" font-size="9">User + Assistant turns</text>
+        <rect x="22" y="126" width="256" height="36" rx="4" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)" stroke-width="1"/>
+        <text x="36" y="141" fill="#6EE7B7" font-family="JetBrains Mono" font-size="11" font-weight="600">Files Upload</text>
+        <text x="36" y="155" fill="#4B5563" font-family="JetBrains Mono" font-size="9">PDFs · CSVs · Code</text>
+        <rect x="22" y="170" width="256" height="36" rx="4" fill="rgba(6,182,212,0.1)" stroke="rgba(6,182,212,0.3)" stroke-width="1"/>
+        <text x="36" y="185" fill="#67E8F9" font-family="JetBrains Mono" font-size="11" font-weight="600">Skill Metadata</text>
+        <text x="36" y="199" fill="#4B5563" font-family="JetBrains Mono" font-size="9">Active skill descriptions</text>
+        <rect x="22" y="214" width="256" height="48" rx="4" fill="rgba(55,65,81,0.3)" stroke="rgba(55,65,81,0.5)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="150" y="242" text-anchor="middle" fill="#374151" font-family="JetBrains Mono" font-size="9">available space</text>
+        <rect x="22" y="270" width="256" height="24" rx="4" fill="rgba(239,68,68,0.1)" stroke="rgba(239,68,68,0.3)" stroke-width="1"/>
+        <text x="150" y="286" text-anchor="middle" fill="#FCA5A5" font-family="JetBrains Mono" font-size="9">⚠ Khi đầy → Claude quên phần đầu</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 3 -->
+<div class="slide" id="slide-3">
+  <div class="slide-title">LLM vs Agent</div>
+  <div class="slide-subtitle">// Sự khác biệt cốt lõi</div>
+  <div class="split" style="gap:0">
+    <div style="padding-right:32px">
+      <div style="margin-bottom:12px"><span class="pill pill-gray">LLM THUẦN</span></div>
+      <svg viewBox="0 0 260 70" xmlns="http://www.w3.org/2000/svg" style="width:100%;margin:12px 0">
+        <rect x="4" y="19" width="58" height="28" rx="5" fill="rgba(55,65,81,0.5)" stroke="#374151" stroke-width="1"/>
+        <text x="33" y="37" text-anchor="middle" fill="#9CA3AF" font-family="JetBrains Mono" font-size="10">Input</text>
+        <line x1="62" y1="33" x2="88" y2="33" stroke="#374151" stroke-width="1.5"/>
+        <polygon points="86,29 96,33 86,37" fill="#374151"/>
+        <rect x="97" y="14" width="64" height="38" rx="5" fill="rgba(55,65,81,0.5)" stroke="#374151" stroke-width="1"/>
+        <text x="129" y="36" text-anchor="middle" fill="#9CA3AF" font-family="JetBrains Mono" font-size="16">🤖</text>
+        <line x1="161" y1="33" x2="185" y2="33" stroke="#374151" stroke-width="1.5"/>
+        <polygon points="183,29 193,33 183,37" fill="#374151"/>
+        <rect x="194" y="19" width="62" height="28" rx="5" fill="rgba(55,65,81,0.5)" stroke="#374151" stroke-width="1"/>
+        <text x="225" y="37" text-anchor="middle" fill="#9CA3AF" font-family="JetBrains Mono" font-size="10">Output</text>
+      </svg>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-red)">✕</span> Không nhớ giữa sessions</div>
+        <div class="card" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-red)">✕</span> Không hành động bên ngoài</div>
+        <div class="card" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-red)">✕</span> Chỉ biết những gì trong prompt</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="padding-left:32px">
+      <div style="margin-bottom:12px"><span class="pill pill-blue">AGENT</span> <span style="font-size:11px;color:var(--text-muted);margin-left:8px;font-family:'JetBrains Mono',monospace">LLM + superpowers</span></div>
+      <svg viewBox="0 0 260 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;margin:12px 0">
+        <rect x="90" y="44" width="70" height="36" rx="7" fill="rgba(59,130,246,0.15)" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="125" y="66" text-anchor="middle" fill="#93C5FD" font-family="JetBrains Mono" font-size="12" font-weight="600">LLM</text>
+        <rect x="84" y="2" width="82" height="26" rx="5" fill="rgba(139,92,246,0.12)" stroke="rgba(139,92,246,0.4)" stroke-width="1"/>
+        <text x="125" y="18" text-anchor="middle" fill="#C4B5FD" font-family="JetBrains Mono" font-size="10">🧠 Memory</text>
+        <line x1="125" y1="28" x2="125" y2="44" stroke="rgba(139,92,246,0.5)" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="2" y="50" width="76" height="26" rx="5" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.3)" stroke-width="1"/>
+        <text x="40" y="66" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono" font-size="10">🔧 Tools</text>
+        <line x1="78" y1="62" x2="90" y2="62" stroke="rgba(16,185,129,0.5)" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="2" y="90" width="76" height="26" rx="5" fill="rgba(6,182,212,0.1)" stroke="rgba(6,182,212,0.3)" stroke-width="1"/>
+        <text x="40" y="106" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono" font-size="10">📋 Planning</text>
+        <line x1="78" y1="103" x2="90" y2="70" stroke="rgba(6,182,212,0.4)" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="160" y1="62" x2="200" y2="62" stroke="#3B82F6" stroke-width="1.5"/>
+        <polygon points="198,58 208,62 198,66" fill="#3B82F6"/>
+        <text x="214" y="66" fill="#93C5FD" font-family="JetBrains Mono" font-size="10">Action</text>
+      </svg>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card card-blue" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-green)">✓</span> Nhớ &amp; học từ context</div>
+        <div class="card card-blue" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-green)">✓</span> Gọi tools, APIs, databases</div>
+        <div class="card card-blue" style="font-size:13px;color:var(--text-secondary);display:flex;gap:8px"><span style="color:var(--accent-green)">✓</span> Lập kế hoạch &amp; thực thi</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4 -->
+<div class="slide" id="slide-4">
+  <div class="slide-title">Khi nào nên dùng Agent?</div>
+  <div class="slide-subtitle">// "Find the simplest solution possible"</div>
+  <div class="split" style="gap:20px;margin-bottom:20px">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-green);letter-spacing:.15em;margin-bottom:12px">✅ DÙNG AGENT KHI</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="card card-green" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-green)">Multi-step</strong> — Task nhiều bước, khó định nghĩa trước tất cả</div>
+        <div class="card card-green" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-green)">External data</strong> — Cần database, web, file system</div>
+        <div class="card card-green" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-green)">Actions</strong> — Cần tạo hành động: gửi email, tạo ticket</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-red);letter-spacing:.15em;margin-bottom:12px">❌ KHÔNG CẦN AGENT KHI</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="card card-red" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-red)">One-shot</strong> — Câu hỏi đơn giản, trả lời một lần</div>
+        <div class="card card-red" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-red)">Summarize</strong> — Tóm tắt text ngắn đã có</div>
+        <div class="card card-red" style="font-size:13px;color:var(--text-secondary)"><strong style="color:var(--accent-red)">Self-contained</strong> — Không cần external data</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-warn">⚠ Agent = nhiều token hơn · chậm hơn · phức tạp hơn → chỉ dùng khi thực sự cần</div>
+</div>
+
+<!-- SLIDE 5 -->
+<div class="slide" id="slide-5">
+  <div class="slide-title">Skill là gì?</div>
+  <div class="slide-subtitle">// Prompt engineering được đóng gói thành module</div>
+  <div class="split">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-red);letter-spacing:.1em;margin-bottom:10px">❌ KHÔNG CÓ SKILL</div>
+      <div class="cmp-bad" style="margin-bottom:14px">"Claude ơi, viết SQL theo format team mình, dùng BigQuery dialect, có comment, join theo schema này [200 dòng schema], follow convention này, format output như này, validate trước khi trả..."</div>
+      <div style="text-align:center;color:var(--text-muted);font-size:12px;margin:10px 0;font-family:'JetBrains Mono',monospace">VS</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-green);letter-spacing:.1em;margin-bottom:10px">✅ CÓ SKILL</div>
+      <div class="cmp-good">"Viết SQL lấy retention rate Q3"</div>
+      <div class="tip-box" style="margin-top:14px">💡 Skill = tất cả context đó đã được load tự động khi triggered</div>
+    </div>
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:14px">FILE STRUCTURE</div>
+      <svg viewBox="0 0 280 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;margin-bottom:14px">
+        <text x="12" y="20" fill="#10B981" font-family="JetBrains Mono" font-size="12" font-weight="700">writing-sql/</text>
+        <line x1="24" y1="28" x2="24" y2="98" stroke="#374151" stroke-width="1"/>
+        <line x1="24" y1="52" x2="44" y2="52" stroke="#374151" stroke-width="1"/>
+        <rect x="46" y="40" width="165" height="26" rx="4" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.4)" stroke-width="1"/>
+        <text x="56" y="57" fill="#F59E0B" font-family="JetBrains Mono" font-size="11" font-weight="600">📄 SKILL.md</text>
+        <text x="220" y="57" fill="#6272A4" font-family="JetBrains Mono" font-size="9">← Brain</text>
+        <line x1="24" y1="88" x2="44" y2="88" stroke="#374151" stroke-width="1"/>
+        <text x="46" y="94" fill="#8B5CF6" font-family="JetBrains Mono" font-size="11">📁 references/</text>
+        <line x1="56" y1="98" x2="56" y2="140" stroke="#374151" stroke-width="1"/>
+        <line x1="56" y1="112" x2="74" y2="112" stroke="#374151" stroke-width="1"/>
+        <text x="76" y="116" fill="#6272A4" font-family="JetBrains Mono" font-size="10">bigquery-dialect.md</text>
+        <line x1="56" y1="132" x2="74" y2="132" stroke="#374151" stroke-width="1"/>
+        <text x="76" y="136" fill="#6272A4" font-family="JetBrains Mono" font-size="10">oracle-dialect.md</text>
+      </svg>
+      <div class="card card-cyan" style="text-align:center">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);margin-bottom:4px">RULE OF THUMB</div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent-cyan);font-family:'JetBrains Mono',monospace">5–10 skills</div>
+        <div style="font-size:12px;color:var(--text-muted)">per agent (sweet spot)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6 -->
+<div class="slide" id="slide-6">
+  <div class="slide-title">Script trong Skill — Sức mạnh ẩn</div>
+  <div class="slide-subtitle">// Không tốn token cho code · Luôn deterministic</div>
+  <div class="split" style="margin-bottom:20px">
+    <div>
+      <div class="card card-red" style="text-align:center;margin-bottom:14px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-red);margin-bottom:8px;letter-spacing:.1em">LLM GENERATE CODE</div>
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent-red)">~450 tokens</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Có thể sai · Non-deterministic</div>
+      </div>
+      <div class="code-block" style="font-size:11px">
+        <span class="cm"># LLM viết code → tốn token</span><br>
+        <span class="cm"># Kết quả có thể khác mỗi lần</span><br>
+        <span class="kw">import</span> pandas <span class="kw">as</span> pd<br>
+        df = pd.read_csv(<span class="str">"data.csv"</span>)<br>
+        <span class="cm"># ... 50 more lines ...</span>
+      </div>
+    </div>
+    <div>
+      <div class="card card-green" style="text-align:center;margin-bottom:14px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-green);margin-bottom:8px;letter-spacing:.1em">SCRIPT TRONG SKILL</div>
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent-green)">output only</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Deterministic · Nhanh · Tin cậy</div>
+      </div>
+      <svg viewBox="0 0 260 90" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <rect x="2" y="26" width="64" height="28" rx="5" fill="rgba(59,130,246,0.12)" stroke="#3B82F6" stroke-width="1"/>
+        <text x="34" y="44" text-anchor="middle" fill="#93C5FD" font-family="JetBrains Mono" font-size="10">Claude</text>
+        <line x1="66" y1="40" x2="88" y2="40" stroke="#06B6D4" stroke-width="1.5"/>
+        <text x="77" y="35" fill="#4B5563" font-family="JetBrains Mono" font-size="8">bash</text>
+        <polygon points="86,36 96,40 86,44" fill="#06B6D4"/>
+        <rect x="97" y="18" width="100" height="44" rx="5" fill="rgba(6,182,212,0.1)" stroke="#06B6D4" stroke-width="1"/>
+        <text x="147" y="36" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono" font-size="9" font-weight="600">profiling.py</text>
+        <text x="147" y="50" text-anchor="middle" fill="#4B5563" font-family="JetBrains Mono" font-size="8">runs directly</text>
+        <rect x="97" y="66" width="100" height="16" rx="2" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.3)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="147" y="77" text-anchor="middle" fill="#EF4444" font-family="JetBrains Mono" font-size="7.5">code NOT in context</text>
+        <line x1="197" y1="40" x2="218" y2="40" stroke="#10B981" stroke-width="1.5"/>
+        <polygon points="216,36 226,40 216,44" fill="#10B981"/>
+        <text x="230" y="36" fill="#6EE7B7" font-family="JetBrains Mono" font-size="8">output</text>
+        <text x="230" y="47" fill="#4B5563" font-family="JetBrains Mono" font-size="8">only</text>
+      </svg>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;justify-content:center">
+    <span class="pill pill-cyan" style="padding:5px 14px;font-size:12px">Deterministic</span>
+    <span class="pill pill-green" style="padding:5px 14px;font-size:12px">Zero token cho code</span>
+    <span class="pill pill-blue" style="padding:5px 14px;font-size:12px">Nhanh hơn LLM gen</span>
+  </div>
+</div>
+
+<!-- SLIDE 7 -->
+<div class="slide" id="slide-7">
+  <div class="slide-title">Progressive Disclosure</div>
+  <div class="slide-subtitle">// "Như cuốn sách 500 trang — chỉ đọc đúng chương cần thiết"</div>
+  <div style="width:100%;max-width:820px">
+    <div class="card card-blue" style="margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-blue);letter-spacing:.1em;margin-bottom:6px">LEVEL 1 — Metadata &nbsp;<span style="color:var(--text-muted)">(LUÔN LOAD)</span></div>
+        <div class="code-block" style="font-size:11px;padding:9px"><span class="kw">name</span>: writing-sql<br><span class="kw">description</span>: <span class="str">"Writes SQL..."</span></div>
+      </div>
+      <div style="text-align:right;min-width:130px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--accent-blue)">~100</div>
+        <div style="font-size:11px;color:var(--text-muted)">tokens/skill</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:3px">Loaded at startup</div>
+      </div>
+    </div>
+    <div class="card card-cyan" style="margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-cyan);letter-spacing:.1em;margin-bottom:6px">LEVEL 2 — SKILL.md body &nbsp;<span style="color:var(--text-muted)">(KHI TRIGGERED)</span></div>
+        <div class="code-block" style="font-size:11px;padding:9px"><span class="cm"># Writing SQL</span><br><span class="cm">## Workflow ...</span><br><span class="cm">## Conventions ...</span></div>
+      </div>
+      <div style="text-align:right;min-width:130px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--accent-cyan)">&lt;5k</div>
+        <div style="font-size:11px;color:var(--text-muted)">tokens</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:3px">Loaded on demand</div>
+      </div>
+    </div>
+    <div class="card card-green" style="margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-green);letter-spacing:.1em;margin-bottom:6px">LEVEL 3 — References &amp; Scripts &nbsp;<span style="color:var(--text-muted)">(ON-DEMAND)</span></div>
+        <div class="code-block" style="font-size:11px;padding:9px">bigquery-dialect.md<br>oracle-dialect.md<br>profiling_template.py <span class="ann">⚡</span></div>
+      </div>
+      <div style="text-align:right;min-width:130px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--accent-green)">~0*</div>
+        <div style="font-size:11px;color:var(--text-muted)">token cho code</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:3px">Output enters context</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note" style="max-width:820px">* Scripts chạy qua bash — chỉ output tốn token, bản thân code không vào context</div>
+</div>
+
+<!-- SLIDE 8 -->
+<div class="slide" id="slide-8">
+  <div class="slide-title">Cấu trúc SKILL.md</div>
+  <div class="slide-subtitle">// Description = 80% hiệu quả của một Skill</div>
+  <div class="split">
+    <div>
+      <div class="code-block">
+<span class="cm">---</span>
+<span class="kw">name</span>: writing-sql
+<span class="hl"><span class="kw">description</span>: |
+  Writes optimized SQL queries for BigQuery
+  and Oracle. Use when asked to query data,
+  write SQL, retrieve metrics, "pull report".</span>
+<span class="cm">---</span>
+<br>
+<span class="cm"># Writing SQL</span>
+<br>
+<span class="cm">## Workflow</span>
+1. Clarify metric if ambiguous
+2. Check schema from db-schema/
+3. Write query with comments
+4. Validate before returning
+<br>
+<span class="cm">## Conventions</span>
+- BigQuery: backtick for table names
+- Oracle: double quotes
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <div style="width:10px;height:10px;background:rgba(59,130,246,.4);border-radius:2px;flex-shrink:0"></div>
+        <div style="font-size:12px;color:var(--accent-blue);font-family:'JetBrains Mono',monospace">← Trigger mechanism — Claude quyết định load hay không dựa vào đây</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:14px">RULES TABLE</div>
+      <table class="data-table" style="margin-bottom:18px">
+        <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>name</td><td>kebab-case, max 64 chars</td></tr>
+          <tr><td>description</td><td>Max 1024 chars, third person</td></tr>
+          <tr><td>Body</td><td>&lt; 500 lines total</td></tr>
+          <tr><td>References</td><td>Chỉ 1 cấp sâu</td></tr>
+        </tbody>
+      </table>
+      <div class="card card-cyan">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-cyan);margin-bottom:8px;letter-spacing:.1em">CRITICAL INSIGHT</div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.6">Claude <strong style="color:var(--text-primary)">không đọc tên file</strong> để quyết định — nó đọc <strong style="color:var(--accent-cyan)">description</strong> trong YAML frontmatter.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 9 -->
+<div class="slide" id="slide-9">
+  <div class="slide-title">Description — WHAT + WHEN</div>
+  <div class="slide-subtitle">// Claude trigger dựa trên Description, không phải tên file</div>
+  <div style="display:flex;flex-direction:column;gap:14px;width:100%;max-width:820px">
+    <div class="card">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);margin-bottom:10px;letter-spacing:.1em">RULE 1 — THIRD PERSON</div>
+      <div class="cmp">
+        <div class="cmp-bad">❌ "I can help you analyze data and provide insights for your queries."</div>
+        <div class="cmp-good">✅ "Analyzes structured data and generates statistical insights."</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);margin-bottom:10px;letter-spacing:.1em">RULE 2 — WHAT + WHEN</div>
+      <div class="cmp">
+        <div class="cmp-bad">❌ "Helps with documents and text processing."</div>
+        <div class="cmp-good">✅ "Extracts text from PDFs, fills form fields. <strong>Use when</strong> working with PDF files or user mentions '.pdf'."</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);margin-bottom:10px;letter-spacing:.1em">RULE 3 — CỤ THỂ + TRIGGER PHRASES</div>
+      <div class="cmp">
+        <div class="cmp-bad">❌ "Helps users with their work and tasks in the project."</div>
+        <div class="cmp-good">✅ "Manages Linear sprint planning. <strong>Use when</strong> user mentions 'sprint', 'Linear tasks', 'create ticket', 'backlog'."</div>
+      </div>
+    </div>
+  </div>
+  <div class="tip-box" style="max-width:820px;width:100%;margin-top:14px">💡 Debug: hỏi Claude "When would you use the [skill-name] skill?" → Claude quote lại description → thấy ngay vấn đề</div>
+</div>
+
+<!-- SLIDE 10 -->
+<div class="slide" id="slide-10">
+  <div class="slide-title">2 Vấn đề phổ biến nhất</div>
+  <div class="slide-subtitle">// Under-triggering vs Over-triggering</div>
+  <div class="split" style="gap:24px">
+    <div class="card card-red" style="padding:22px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span style="font-size:22px">🔕</span>
+        <div><span class="pill pill-red">SKILL KHÔNG LOAD</span><div style="font-size:11px;color:var(--text-muted);margin-top:3px;font-family:'JetBrains Mono',monospace">Under-triggering</div></div>
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">Triệu chứng: User phải manually enable skill hoặc remind Claude mỗi lần.</p>
+      <div class="cmp">
+        <div class="cmp-bad">❌ "Writes database queries for the team."</div>
+        <div class="cmp-good">✅ "Writes SQL for BigQuery/Oracle. Use when asked to 'query data', 'write SQL', 'get metrics', 'pull report'."</div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--accent-red)">Fix:</strong> Thêm trigger phrases, synonyms, use cases</div>
+    </div>
+    <div class="card card-orange" style="padding:22px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span style="font-size:22px">🔔</span>
+        <div><span class="pill pill-orange">SKILL LOAD QUÁ NHIỀU</span><div style="font-size:11px;color:var(--text-muted);margin-top:3px;font-family:'JetBrains Mono',monospace">Over-triggering</div></div>
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">Triệu chứng: User thắc mắc "sao cứ dùng Skill này?" khi không cần.</p>
+      <div class="cmp">
+        <div class="cmp-bad">❌ Description quá rộng, trigger với mọi mention "data"</div>
+        <div class="cmp-good">✅ Thêm negative: "...Do NOT use for Excel/spreadsheet or simple data exploration."</div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--accent-orange)">Fix:</strong> Thêm negative conditions, narrow scope</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 11 -->
+<div class="slide" id="slide-11">
+  <div class="slide-title">Concise is Key</div>
+  <div class="slide-subtitle">// Token của Skill cạnh tranh với conversation thực tế</div>
+  <div class="quote-box" style="max-width:720px;width:100%;margin-bottom:20px">💡 Claude đã rất thông minh — chỉ thêm context mà Claude chưa có</div>
+  <div class="split" style="max-width:820px;width:100%;gap:24px">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+        <span class="pill pill-red">❌ TRƯỚC</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent-red);font-weight:700">~150 tokens</span>
+      </div>
+      <div class="code-block" style="font-size:11px">PDF (Portable Document Format) là định dạng
+phổ biến do Adobe phát triển, chứa text, hình
+ảnh và metadata. Để extract text từ PDF, bạn
+cần dùng thư viện. Có nhiều lựa chọn như
+pypdf, pdfplumber... chúng tôi khuyến nghị
+pdfplumber vì dễ dùng và cho kết quả tốt hơn.</div>
+      <div style="background:rgba(239,68,68,.12);height:7px;border-radius:4px;margin-top:10px">
+        <div style="background:var(--accent-red);height:7px;border-radius:4px;width:100%"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+        <span class="pill pill-green">✅ SAU</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent-green);font-weight:700">~40 tokens</span>
+      </div>
+      <div class="code-block" style="font-size:11px"><span class="cm"># Use pdfplumber:</span>
+<span class="kw">import</span> pdfplumber
+<span class="kw">with</span> pdfplumber.open(<span class="str">"file.pdf"</span>) <span class="kw">as</span> pdf:
+    text = pdf.pages[<span class="str">0</span>].extract_text()</div>
+      <div style="background:rgba(16,185,129,.12);height:7px;border-radius:4px;margin-top:10px">
+        <div style="background:var(--accent-green);height:7px;border-radius:4px;width:27%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note" style="max-width:820px">SKILL.md &lt; 500 lines · Dài hơn → split thành reference files · Đừng giải thích những gì Claude đã biết</div>
+</div>
+
+<!-- SLIDE 12 -->
+<div class="slide" id="slide-12">
+  <div class="slide-title">Product Analyst Agent</div>
+  <div class="slide-subtitle">// Từ câu hỏi business đến báo cáo — tự động hoàn toàn</div>
+  <div class="split" style="gap:36px;align-items:start">
+    <svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:280px">
+      <text x="8" y="16" fill="#10B981" font-family="JetBrains Mono" font-size="11" font-weight="700">product-analyst-agent/</text>
+      <line x1="16" y1="20" x2="16" y2="392" stroke="#1F2937" stroke-width="1"/>
+      <line x1="16" y1="36" x2="32" y2="36" stroke="#374151" stroke-width="1"/>
+      <rect x="34" y="26" width="98" height="20" rx="3" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.35)" stroke-width="1"/>
+      <text x="40" y="40" fill="#F59E0B" font-family="JetBrains Mono" font-size="9.5" font-weight="600">📄 CLAUDE.md</text>
+      <text x="138" y="40" fill="#6272A4" font-family="JetBrains Mono" font-size="8.5">← Agent DNA</text>
+      <line x1="16" y1="62" x2="32" y2="62" stroke="#374151" stroke-width="1"/>
+      <text x="34" y="66" fill="#3B82F6" font-family="JetBrains Mono" font-size="10" font-weight="600">📁 skills/</text>
+      <line x1="42" y1="70" x2="42" y2="286" stroke="#1F2937" stroke-width="1"/>
+      <line x1="42" y1="82" x2="58" y2="82" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="86" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 planning-analysis/</text>
+      <line x1="42" y1="100" x2="58" y2="100" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="104" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 writing-sql/</text>
+      <line x1="68" y1="108" x2="68" y2="124" stroke="#1F2937" stroke-width="1"/>
+      <line x1="68" y1="118" x2="82" y2="118" stroke="#374151" stroke-width="1"/>
+      <text x="84" y="122" fill="#8B5CF6" font-family="JetBrains Mono" font-size="8.5">📁 references/ ← dialects</text>
+      <line x1="42" y1="136" x2="58" y2="136" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="140" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 validating-data/</text>
+      <line x1="68" y1="144" x2="68" y2="160" stroke="#1F2937" stroke-width="1"/>
+      <line x1="68" y1="154" x2="82" y2="154" stroke="#374151" stroke-width="1"/>
+      <rect x="84" y="146" width="112" height="16" rx="2" fill="rgba(6,182,212,0.08)" stroke="rgba(6,182,212,0.3)" stroke-width="1"/>
+      <text x="90" y="157" fill="#06B6D4" font-family="JetBrains Mono" font-size="8.5">📁 scripts/ ⚡ profiling</text>
+      <line x1="42" y1="172" x2="58" y2="172" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="176" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 analyzing-data/</text>
+      <line x1="42" y1="190" x2="58" y2="190" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="194" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 visualizing-data/</text>
+      <line x1="68" y1="198" x2="68" y2="210" stroke="#1F2937" stroke-width="1"/>
+      <line x1="68" y1="207" x2="82" y2="207" stroke="#374151" stroke-width="1"/>
+      <text x="84" y="211" fill="#8B5CF6" font-family="JetBrains Mono" font-size="8.5">📁 references/ ← chart guide</text>
+      <line x1="42" y1="224" x2="58" y2="224" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="228" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5">📁 generating-report/</text>
+      <line x1="68" y1="232" x2="68" y2="248" stroke="#1F2937" stroke-width="1"/>
+      <line x1="68" y1="244" x2="82" y2="244" stroke="#374151" stroke-width="1"/>
+      <text x="84" y="248" fill="#F97316" font-family="JetBrains Mono" font-size="8.5">📁 templates/ ← report.html</text>
+      <line x1="16" y1="274" x2="32" y2="274" stroke="#374151" stroke-width="1"/>
+      <text x="34" y="278" fill="#10B981" font-family="JetBrains Mono" font-size="10" font-weight="600">📁 knowledge-base/</text>
+      <line x1="42" y1="282" x2="42" y2="395" stroke="#1F2937" stroke-width="1"/>
+      <line x1="42" y1="294" x2="58" y2="294" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="298" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9">glossary.md</text>
+      <line x1="42" y1="312" x2="58" y2="312" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="316" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9">📁 db-schema/</text>
+      <line x1="42" y1="330" x2="58" y2="330" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="334" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9">📁 product-flows/</text>
+      <line x1="42" y1="348" x2="58" y2="348" stroke="#374151" stroke-width="1"/>
+      <text x="60" y="352" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9">📁 business-rules/</text>
+    </svg>
+    <div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+        <div class="card" style="display:flex;gap:10px;align-items:center"><div style="width:9px;height:9px;background:var(--accent-gold);border-radius:2px;flex-shrink:0"></div><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-gold)">CLAUDE.md</div><div style="font-size:12px;color:var(--text-muted)">Agent DNA — identity, rules, workflow, KB pointers</div></div></div>
+        <div class="card" style="display:flex;gap:10px;align-items:center"><div style="width:9px;height:9px;background:var(--accent-blue);border-radius:2px;flex-shrink:0"></div><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-blue)">skills/</div><div style="font-size:12px;color:var(--text-muted)">6 skills — mỗi skill 1 năng lực cụ thể</div></div></div>
+        <div class="card" style="display:flex;gap:10px;align-items:center"><div style="width:9px;height:9px;background:var(--accent-cyan);border-radius:2px;flex-shrink:0"></div><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-cyan)">scripts/ ⚡</div><div style="font-size:12px;color:var(--text-muted)">Deterministic execution, zero token cost cho code</div></div></div>
+        <div class="card" style="display:flex;gap:10px;align-items:center"><div style="width:9px;height:9px;background:var(--accent-green);border-radius:2px;flex-shrink:0"></div><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-green)">knowledge-base/</div><div style="font-size:12px;color:var(--text-muted)">Company context — schema, glossary, business rules</div></div></div>
+      </div>
+      <div class="footer-note">CLAUDE.md là DNA của agent — nơi khai báo identity, rules và pointer đến knowledge base</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 13 -->
+<div class="slide" id="slide-13">
+  <div class="slide-title">Workflow: Từ câu hỏi đến báo cáo</div>
+  <div class="slide-subtitle">// End-to-end flow của Product Analyst Agent</div>
+  <div class="quote-box" style="max-width:700px;width:100%;margin-bottom:20px">"Tại sao retention cohort tháng 7 thấp hơn tháng 6?"</div>
+  <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:800px">
+    <g class="wf-box" style="transition-delay:.1s">
+      <rect x="2" y="50" width="108" height="80" rx="7" fill="rgba(139,92,246,0.12)" stroke="rgba(139,92,246,0.4)" stroke-width="1.5"/>
+      <text x="56" y="78" text-anchor="middle" fill="#C4B5FD" font-family="JetBrains Mono" font-size="9.5" font-weight="700">planning-</text>
+      <text x="56" y="91" text-anchor="middle" fill="#C4B5FD" font-family="JetBrains Mono" font-size="9.5" font-weight="700">analysis</text>
+      <text x="56" y="116" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">Cần data gì?</text>
+      <text x="56" y="26" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">User question ↓</text>
+    </g>
+    <line x1="110" y1="90" x2="126" y2="90" stroke="#374151" stroke-width="1.5" class="wf-box" style="transition-delay:.2s"/>
+    <polygon points="124,86 134,90 124,94" fill="#374151" class="wf-box" style="transition-delay:.2s"/>
+    <g class="wf-box" style="transition-delay:.25s">
+      <rect x="135" y="50" width="108" height="80" rx="7" fill="rgba(59,130,246,0.12)" stroke="rgba(59,130,246,0.4)" stroke-width="1.5"/>
+      <text x="189" y="86" text-anchor="middle" fill="#93C5FD" font-family="JetBrains Mono" font-size="9.5" font-weight="700">writing-sql</text>
+      <text x="189" y="112" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">Viết queries</text>
+    </g>
+    <line x1="243" y1="90" x2="259" y2="90" stroke="#374151" stroke-width="1.5" class="wf-box" style="transition-delay:.37s"/>
+    <polygon points="257,86 267,90 257,94" fill="#374151" class="wf-box" style="transition-delay:.37s"/>
+    <g class="wf-box" style="transition-delay:.4s">
+      <rect x="268" y="50" width="108" height="80" rx="7" fill="rgba(6,182,212,0.12)" stroke="rgba(6,182,212,0.4)" stroke-width="1.5"/>
+      <text x="322" y="78" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono" font-size="9.5" font-weight="700">validating-</text>
+      <text x="322" y="91" text-anchor="middle" fill="#67E8F9" font-family="JetBrains Mono" font-size="9.5" font-weight="700">data ⚡</text>
+      <text x="322" y="116" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">profiling.py</text>
+    </g>
+    <line x1="376" y1="90" x2="392" y2="90" stroke="#374151" stroke-width="1.5" class="wf-box" style="transition-delay:.52s"/>
+    <polygon points="390,86 400,90 390,94" fill="#374151" class="wf-box" style="transition-delay:.52s"/>
+    <g class="wf-box" style="transition-delay:.55s">
+      <rect x="401" y="50" width="108" height="80" rx="7" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.35)" stroke-width="1.5"/>
+      <text x="455" y="78" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9.5" font-weight="700">analyzing-</text>
+      <text x="455" y="91" text-anchor="middle" fill="#6EE7B7" font-family="JetBrains Mono" font-size="9.5" font-weight="700">data</text>
+      <text x="455" y="116" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">Root cause</text>
+    </g>
+    <line x1="509" y1="90" x2="525" y2="90" stroke="#374151" stroke-width="1.5" class="wf-box" style="transition-delay:.67s"/>
+    <polygon points="523,86 533,90 523,94" fill="#374151" class="wf-box" style="transition-delay:.67s"/>
+    <g class="wf-box" style="transition-delay:.7s">
+      <rect x="534" y="50" width="108" height="80" rx="7" fill="rgba(249,115,22,0.12)" stroke="rgba(249,115,22,0.35)" stroke-width="1.5"/>
+      <text x="588" y="78" text-anchor="middle" fill="#FDBA74" font-family="JetBrains Mono" font-size="9.5" font-weight="700">visualizing-</text>
+      <text x="588" y="91" text-anchor="middle" fill="#FDBA74" font-family="JetBrains Mono" font-size="9.5" font-weight="700">data</text>
+      <text x="588" y="116" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">Charts</text>
+    </g>
+    <line x1="642" y1="90" x2="658" y2="90" stroke="#374151" stroke-width="1.5" class="wf-box" style="transition-delay:.82s"/>
+    <polygon points="656,86 666,90 656,94" fill="#374151" class="wf-box" style="transition-delay:.82s"/>
+    <g class="wf-box" style="transition-delay:.85s">
+      <rect x="667" y="50" width="90" height="80" rx="7" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.4)" stroke-width="1.5"/>
+      <text x="712" y="78" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono" font-size="9.5" font-weight="700">generating-</text>
+      <text x="712" y="91" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono" font-size="9.5" font-weight="700">report</text>
+      <text x="712" y="116" text-anchor="middle" fill="#6272A4" font-family="JetBrains Mono" font-size="8">Executive</text>
+      <text x="712" y="158" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono" font-size="8">↓ Report</text>
+    </g>
+  </svg>
+  <div class="footer-note" style="max-width:800px">Mỗi Skill chỉ load khi triggered — context window luôn clean · Skills có thể parallel khi độc lập nhau</div>
+</div>
+
+<!-- SLIDE 14 -->
+<div class="slide" id="slide-14">
+  <div class="slide-title">Knowledge Base — Sức mạnh ẩn</div>
+  <div class="slide-subtitle">// Biến generic AI thành company-specific expert</div>
+  <div class="split" style="gap:36px">
+    <div>
+      <table class="data-table">
+        <thead><tr><th>File</th><th>Nội dung</th><th>Tại sao quan trọng</th></tr></thead>
+        <tbody>
+          <tr><td>glossary.md</td><td>DAU, MAU, retention definitions</td><td>Metrics consistency</td></tr>
+          <tr><td>db-schema/</td><td>Tables, columns, relationships</td><td>JOIN đúng bảng</td></tr>
+          <tr><td>product-flows/</td><td>Funnel definitions</td><td>Context cho analysis</td></tr>
+          <tr><td>business-rules/</td><td>KPI formulas, thresholds</td><td>Output đúng business</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="split" style="grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card card-red">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-red);margin-bottom:10px;letter-spacing:.1em">❌ KHÔNG CÓ KB</div>
+          <div style="font-size:12px;color:var(--text-secondary);line-height:2.2">User question<br><span style="color:var(--text-muted)">↓</span><br>Claude đoán định nghĩa<br><span style="color:var(--text-muted)">↓</span><br>Sai metrics<br><span style="color:var(--text-muted)">↓</span><br><strong style="color:var(--accent-red)">❌ Quyết định sai</strong></div>
+        </div>
+        <div class="card card-green">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-green);margin-bottom:10px;letter-spacing:.1em">✅ CÓ KB</div>
+          <div style="font-size:12px;color:var(--text-secondary);line-height:2.2">User question<br><span style="color:var(--text-muted)">↓</span><br>Claude đọc glossary + schema<br><span style="color:var(--text-muted)">↓</span><br>Đúng metrics<br><span style="color:var(--text-muted)">↓</span><br><strong style="color:var(--accent-green)">✅ Quyết định đúng</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 15 -->
+<div class="slide" id="slide-15">
+  <div class="slide-title">Trước khi ship Skill</div>
+  <div class="slide-subtitle">// Một Skill chưa tested = một Skill chưa hoàn chỉnh</div>
+  <div class="split">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:12px">TEST MATRIX</div>
+      <table class="data-table" style="margin-bottom:14px">
+        <thead><tr><th>Test</th><th>Ví dụ</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--accent-green)">✅ Obvious trigger</td><td>"Viết SQL lấy DAU"</td></tr>
+          <tr><td style="color:var(--accent-green)">✅ Paraphrased</td><td>"Query người dùng hàng ngày"</td></tr>
+          <tr><td style="color:var(--accent-orange)">⚠️ Undertrigger check</td><td>"Cần data về retention"</td></tr>
+          <tr><td style="color:var(--accent-orange)">⚠️ Overtrigger check</td><td>"Export Excel report"</td></tr>
+        </tbody>
+      </table>
+      <div class="tip-box">💡 Hỏi Claude: "When would you use the X skill?" → thấy ngay vấn đề trong description</div>
+    </div>
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:12px">SHIP CHECKLIST</div>
+      <div class="card">
+        <div class="check-item"><div class="check-box"></div><div>Description: WHAT + WHEN, third person, &lt;1024 chars</div></div>
+        <div class="check-item"><div class="check-box"></div><div>Body &lt; 500 lines, no redundant info</div></div>
+        <div class="check-item"><div class="check-box"></div><div>References: chỉ 1 cấp sâu</div></div>
+        <div class="check-item"><div class="check-box"></div><div>Scripts: đánh dấu rõ execute hay read</div></div>
+        <div class="check-item"><div class="check-box"></div><div>Minimum 3 evaluations với real scenarios</div></div>
+        <div class="check-item"><div class="check-box"></div><div>Test under-trigger với paraphrased input</div></div>
+        <div class="check-item"><div class="check-box"></div><div>Test over-trigger với out-of-scope input</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 16 -->
+<div class="slide" id="slide-16">
+  <div class="slide-title">Kiểm tra kiến thức</div>
+  <div class="quiz-counter-top" id="quiz-counter">Câu 1 / 10</div>
+  <div class="quiz-card" id="quiz-container"></div>
+</div>
+
+<!-- SLIDE 17 -->
+<div class="slide" id="slide-17">
+  <div class="slide-title">Tổng kết &amp; Next Steps</div>
+  <div class="slide-subtitle">// Build. Test. Ship. Iterate.</div>
+  <div class="split" style="gap:36px;align-items:start">
+    <div>
+      <div class="takeaway"><div class="takeaway-num">1</div><div><div class="takeaway-title">Description = Trigger Mechanism</div><div class="takeaway-body">Viết cho Claude đọc, không phải cho người đọc. WHAT + WHEN + third person + trigger phrases cụ thể</div></div></div>
+      <div class="takeaway"><div class="takeaway-num">2</div><div><div class="takeaway-title">Progressive Disclosure</div><div class="takeaway-body">Chỉ load đúng thứ cần → Context luôn sạch, hiệu quả cao, cost thấp hơn</div></div></div>
+      <div class="takeaway"><div class="takeaway-num">3</div><div><div class="takeaway-title">Script = Deterministic Power</div><div class="takeaway-body">Code không tốn token, luôn đúng, nhanh hơn LLM generate. Dùng khi cần deterministic output</div></div></div>
+    </div>
+    <div>
+      <div class="hands-on">
+        <div class="hands-on-title">🛠️ BUILD YOUR FIRST SKILL</div>
+        <div class="hands-on-sub">8 phút · Ngay bây giờ</div>
+        <div class="code-block" style="font-size:11px;margin-bottom:14px"><span class="cm">summarizing-meetings/</span>
+└── SKILL.md
+
+<span class="kw">description</span>: |
+  Summarizes meeting notes and transcripts.
+  <span class="str">Use when</span> user mentions 'recap',
+  'meeting notes', 'tóm tắt cuộc họp'.</div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="check-item"><div class="check-box"></div><div>WHAT + WHEN trong description</div></div>
+          <div class="check-item"><div class="check-box"></div><div>Third person, &lt;1024 chars</div></div>
+          <div class="check-item"><div class="check-box"></div><div>Test: "Tóm tắt cuộc họp hôm qua"</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)">
+          <span style="color:var(--text-secondary)">Gợi ý tiếp theo:</span><br>
+          <span class="pill pill-blue" style="margin:4px 4px 0 0">reviewing-prd</span>
+          <span class="pill pill-cyan" style="margin:4px 4px 0 0">writing-release-notes</span>
+          <span class="pill pill-green" style="margin:4px 0 0 0">analyzing-user-feedback</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+const TOTAL=17;let current=1;
+const quizData=[
+  {q:"Token là gì?",d:"DỄ",opts:["Một từ trong câu","Đơn vị nhỏ nhất LLM xử lý","Một API request","Tên khác của prompt"],ans:1},
+  {q:"Context Window bao gồm gì?",d:"DỄ",opts:["Chỉ tin nhắn của user","System prompt + conversation history + files + response","Chỉ system prompt","Toàn bộ lịch sử chat từ trước"],ans:1},
+  {q:"Claude trigger Skill dựa vào đâu?",d:"DỄ",opts:["Tên file SKILL.md","Description trong YAML frontmatter","Toàn bộ nội dung SKILL.md","Tên folder"],ans:1},
+  {q:"Progressive Disclosure nghĩa là gì?",d:"TRUNG BÌNH",opts:["Claude đọc tất cả Skills khi khởi động","Claude load metadata trước, đọc thêm khi thực sự cần","Skills tự cập nhật theo version mới","Claude đọc Skill theo thứ tự alphabet"],ans:1},
+  {q:"Description tốt phải có gì?",d:"TRUNG BÌNH",opts:["Chỉ WHAT","Chỉ WHEN","Cả WHAT + WHEN, third person, <1024 chars","Càng dài càng tốt"],ans:2},
+  {q:"Script trong Skill có lợi ích gì so với LLM generate code?",d:"TRUNG BÌNH",opts:["Script đẹp hơn","Deterministic, code không tốn token, nhanh hơn","Script luôn ngắn hơn","Không cần test"],ans:1},
+  {q:"Khi nào nên dùng Agent?",d:"TRUNG BÌNH",opts:["Câu hỏi đơn giản","Tóm tắt text ngắn","Cần external data và task nhiều bước","Mọi trường hợp"],ans:2},
+  {q:"Script trong Skill có token cost thế nào?",d:"KHÓ",opts:["Tốn nhiều token vì code phức tạp","Tốn token bằng với đọc file","Chỉ output của script tốn token, code không vào context","Không tốn token gì cả"],ans:2},
+  {q:"Undertriggering xảy ra khi nào?",d:"KHÓ",opts:["Skill load quá nhiều lần","Description quá mơ hồ, thiếu trigger phrases cụ thể","SKILL.md quá dài","Có quá nhiều reference files"],ans:1},
+  {q:'Tại sao Reference files trong Skill "effectively unlimited"?',d:"KHÓ",opts:["Anthropic không tính phí cho reference files","Reference files được nén lại tự động","Files không load vào context cho đến khi Claude thực sự cần","Reference files dùng bộ nhớ riêng biệt"],ans:2},
+];
+let quizIdx=0,answered=false;
+function diffColor(d){return d==='DỄ'?'pill-green':d==='TRUNG BÌNH'?'pill-orange':'pill-red';}
+function renderQuiz(){
+  const q=quizData[quizIdx];
+  document.getElementById('quiz-counter').textContent='Câu '+(quizIdx+1)+' / 10';
+  document.getElementById('quiz-container').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div class="quiz-q" style="margin-bottom:0;flex:1">${q.q}</div>
+      <span class="pill ${diffColor(q.d)}" style="margin-left:12px;flex-shrink:0">${q.d}</span>
+    </div>
+    <div class="quiz-opts">${q.opts.map((o,i)=>`<button class="quiz-opt" onclick="answerQ(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>
+    <div class="quiz-nav">
+      <button class="quiz-btn" onclick="qPrev()" ${quizIdx===0?'disabled':''}>← Trước</button>
+      <button class="quiz-btn" onclick="qNext()" ${quizIdx===9?'disabled':''}>Tiếp →</button>
+    </div>`;
+  answered=false;
+}
+function answerQ(i){
+  if(answered)return;answered=true;
+  const q=quizData[quizIdx];
+  document.querySelectorAll('.quiz-opt').forEach((el,idx)=>{
+    if(idx===q.ans)el.classList.add('correct');
+    else if(idx===i&&i!==q.ans)el.classList.add('wrong');
+  });
+}
+function qNext(){if(quizIdx<9){quizIdx++;renderQuiz();}}
+function qPrev(){if(quizIdx>0){quizIdx--;renderQuiz();}}
+function goTo(n){
+  document.querySelectorAll('.slide').forEach(s=>s.classList.remove('active'));
+  document.getElementById('slide-'+n).classList.add('active');
+  current=n;
+  document.getElementById('progress-bar').style.width=(n/TOTAL*100)+'%';
+  document.getElementById('slide-counter').textContent=n+' / '+TOTAL;
+  if(n===16)renderQuiz();
+}
+document.getElementById('nav-next').onclick=()=>{if(current<TOTAL)goTo(current+1);};
+document.getElementById('nav-prev').onclick=()=>{if(current>1)goTo(current-1);};
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '){if(current<TOTAL)goTo(current+1);}
+  if(e.key==='ArrowLeft'){if(current>1)goTo(current-1);}
+  if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen?.();}
+});
+let tx=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{
+  const dx=tx-e.changedTouches[0].clientX;
+  if(Math.abs(dx)>40){if(dx>0&&current<TOTAL)goTo(current+1);else if(dx<0&&current>1)goTo(current-1);}
+});
+goTo(1);
+</script>
+</body>
+</html>
